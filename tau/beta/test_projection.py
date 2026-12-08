@@ -53,6 +53,7 @@ def session() -> Session:
         cwd="/work",
         project="proj",
         context_mode=ContextMode.DYNAMIC,
+        role_rev=3,
         created_at=NOW,
     )
 
@@ -120,6 +121,8 @@ def test_session_and_turn_projection() -> None:
     assert isinstance(role, TextValue) and role.value == "dev"
     project = session_entity.facets["project"][0]
     assert isinstance(project, TextValue) and project.value == "proj"
+    role_rev = session_entity.facets["role_rev"][0]
+    assert isinstance(role_rev, MeasurableValue) and role_rev.value == 3.0
 
     turn = by_kind["turn"]
     text = turn.facets["text"][0]

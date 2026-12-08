@@ -54,6 +54,7 @@ LEDGER_SCHEMA = StorageSchema(
         AxisDefinition(name="branch", kind=AxisKind.MEASURABLE),
         AxisDefinition(name="text", kind=AxisKind.TEXT, sortable=True, searchable=True),
         AxisDefinition(name="role", kind=AxisKind.TEXT, sortable=True),
+        AxisDefinition(name="role_rev", kind=AxisKind.MEASURABLE),
         AxisDefinition(name="cwd", kind=AxisKind.TEXT, sortable=True),
         AxisDefinition(name="project", kind=AxisKind.TEXT, sortable=True),
         AxisDefinition(
@@ -106,6 +107,8 @@ def session_entity(session: Session) -> Entity:
     }
     if session.project is not None:
         facets["project"] = (TextValue(value=session.project),)
+    if session.role_rev is not None:
+        facets["role_rev"] = (MeasurableValue(value=float(session.role_rev)),)
     return Entity(
         id=EntityId(str(session.id)),
         kind=KIND_SESSION,

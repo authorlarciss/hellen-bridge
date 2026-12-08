@@ -31,7 +31,7 @@
 6. **Схема.** `LEDGER_SCHEMA` объявляет оси `author`, `session`, `parent`,
    `turn`, `branch` и текстовые оси `text`, `role`, `cwd`, `project`,
    `context_mode`, `created_at`, `frame_id`, `path`, `hash`, `undo_ref`,
-   `irreversible`, `effect_kind`, `covers_from`, `covers_to`. Текст —
+   `irreversible`, `effect_kind`, `covers_from`, `covers_to`, `role_rev`. Текст —
    `TextValue`-фасет, а не скаляр; встроенная `kind`-ось даёт запросы по
    виду.
 7. **Провайдер.** `IProvider` читает логи при каждом запросе; `query`

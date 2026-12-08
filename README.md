@@ -8,7 +8,7 @@
 
 | Летопись | `kind` объекта | Что в объекте |
 |---|---|---|
-| `Session` | `session` | `role`, `cwd`, `project`, `context_mode`, `created_at` |
+| `Session` | `session` | `role` (адрес/ID), `role_rev`, `cwd`, `project`, `context_mode`, `created_at` |
 | `Turn` | `turn` | `text`, автор, сессия, родитель, ветка, `frame_id` |
 | `DynTurn` | `turn_summary` | `text`, сессия, турн, автор (`agent`/`fallback`) |
 | `Pin` | `pin` | `text`, сессия, автор |
@@ -21,7 +21,7 @@
 ## Схема
 
 `LEDGER_SCHEMA` объявляет оси `author`, `session`, `parent`, `turn`,
-`branch`, `text`, `role`, `cwd`, `project`, `context_mode`, `created_at`,
+`branch`, `text`, `role`, `role_rev`, `cwd`, `project`, `context_mode`, `created_at`,
 `frame_id`, `path`, `hash`, `undo_ref`, `irreversible`, `effect_kind`,
 `covers_from`, `covers_to`. Текст и пути — `TEXT`-фасеты, а не скаляры.
 `kind` — встроенная ось модели.

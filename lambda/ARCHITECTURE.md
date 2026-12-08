@@ -35,7 +35,7 @@ v1 и read-only `IProvider` для шлюза/UI.
 имеют проекции. Ошибка известного вида с плохим payload не скрывается.
 
 `LEDGER_SCHEMA` — обычная `StorageSchema` модели: оси `author`, `session`,
-`parent`, `turn`, `branch`, `text`, `role`, `cwd`, `project`,
+`parent`, `turn`, `branch`, `text`, `role`, `role_rev`, `cwd`, `project`,
 `context_mode`, `created_at`, `frame_id`, `path`, `hash`, `undo_ref`,
 `irreversible`, `effect_kind`, `covers_from`, `covers_to`. Текст, время и
 пути — `TEXT`-фасеты, а не скаляры. Встроенная ось `kind` даёт запрос «все
@@ -45,6 +45,9 @@ v1 и read-only `IProvider` для шлюза/UI.
 
 - `actor`: `USER`/`AGENT` из автора турна/пина, `PLUGIN` для fallback-
   выжимки и эффекта.
+- `role` — text-фасет с адресом/ID роли, `role_rev` — measurable; bridge не
+  разрешает адрес в объект роли (это делает клиент/шлюз с провайдером
+  модели).
 - `source`: `hellen://ledger/session|turn|pin|turn_summary|effect/<id>`.
 - `at`: время записи.
 - `capabilities`: всегда `{READONLY}`. Модель не должна предлагать правку
