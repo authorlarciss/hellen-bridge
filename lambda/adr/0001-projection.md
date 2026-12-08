@@ -29,8 +29,11 @@
 5. **Идентификаторы.** Используются `id` летописи как `EntityId`; префиксы
    (`s_`, `t_`, `d_`, `p_`, `e_`) делают их уникальными между видами.
 6. **Схема.** `LEDGER_SCHEMA` объявляет оси `author`, `session`, `parent`,
-   `turn`, `branch` и скаляры текста/времени/путей. Встроенная `kind`-ось
-   даёт запросы по виду.
+   `turn`, `branch` и текстовые оси `text`, `role`, `cwd`, `project`,
+   `context_mode`, `created_at`, `frame_id`, `path`, `hash`, `undo_ref`,
+   `irreversible`, `effect_kind`, `covers_from`, `covers_to`. Текст —
+   `TextValue`-фасет, а не скаляр; встроенная `kind`-ось даёт запросы по
+   виду.
 7. **Провайдер.** `IProvider` читает логи при каждом запросе; `query`
    исполняется через эталонный `MemoryStorage` модели как временный
    вычислитель семантики `Query`, без durable-копии.
@@ -59,7 +62,7 @@
 
 ## Проверка
 
-- `tau/beta/test_projection.py` — виды, скаляры, ссылки, провенанс,
+- `tau/beta/test_projection.py` — виды, текстовые фасеты, ссылки, провенанс,
   `readonly`, схема.
 - `tau/delta/test_provider.py` — `get`, `fetch_many`, `query`,
   возможности только чтения.

@@ -5,7 +5,12 @@ from __future__ import annotations
 from datetime import UTC, datetime
 
 from hellen_alphabet.psi.contracts.alpha import Capability, Kind
-from hellen_axis.psi.contracts.alpha import CategoricalValue, ReferenceValue
+from hellen_axis.psi.contracts.alpha import (
+    CategoricalValue,
+    MeasurableValue,
+    ReferenceValue,
+    TextValue,
+)
 from hellen_ledger.psi.contracts.alpha import (
     DYN,
     EFFECT,
@@ -111,11 +116,14 @@ def test_session_and_turn_projection() -> None:
     entities = to_entities(session(), records())
     by_kind = {str(entity.kind): entity for entity in entities}
     session_entity = by_kind["session"]
-    assert session_entity.scalars["role"] == "dev"
-    assert session_entity.scalars["project"] == "proj"
+    role = session_entity.facets["role"][0]
+    assert isinstance(role, TextValue) and role.value == "dev"
+    project = session_entity.facets["project"][0]
+    assert isinstance(project, TextValue) and project.value == "proj"
 
     turn = by_kind["turn"]
-    assert turn.scalars["text"] == "hello"
+    text = turn.facets["text"][0]
+    assert isinstance(text, TextValue) and text.value == "hello"
     author = turn.facets["author"][0]
     assert isinstance(author, CategoricalValue) and author.value == "user"
     session_ref = turn.facets["session"][0]
@@ -128,18 +136,22 @@ def test_summary_pin_effect_projection() -> None:
     summary = by_kind["turn_summary"]
     turn_ref = summary.facets["turn"][0]
     assert isinstance(turn_ref, ReferenceValue) and str(turn_ref.target) == "t-1"
-    assert summary.scalars["covers_from"] == "1"
+    covers = summary.facets["covers_from"][0]
+    assert isinstance(covers, MeasurableValue) and covers.value == 1.0
 
     pin = by_kind["pin"]
-    assert pin.scalars["text"] == "remember"
+    pin_text = pin.facets["text"][0]
+    assert isinstance(pin_text, TextValue) and pin_text.value == "remember"
 
     effect = by_kind["effect"]
-    assert effect.scalars["undo_ref"] == "commit:abc"
-    assert effect.scalars["effect_kind"] == "write"
+    undo = effect.facets["undo_ref"][0]
+    assert isinstance(undo, TextValue) and undo.value == "commit:abc"
+    effect_kind = effect.facets["effect_kind"][0]
+    assert isinstance(effect_kind, CategoricalValue) and effect_kind.value == "write"
 
 
 def test_schema_covers_projected_fields() -> None:
     assert LEDGER_SCHEMA.axis("author") is not None
     assert LEDGER_SCHEMA.axis("session") is not None
-    assert LEDGER_SCHEMA.scalar("text") is not None
-    assert LEDGER_SCHEMA.scalar("created_at") is not None
+    assert LEDGER_SCHEMA.axis("text") is not None
+    assert LEDGER_SCHEMA.axis("created_at") is not None

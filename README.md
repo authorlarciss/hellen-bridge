@@ -21,9 +21,10 @@
 ## Схема
 
 `LEDGER_SCHEMA` объявляет оси `author`, `session`, `parent`, `turn`,
-`branch` и скаляры `text`, `role`, `cwd`, `project`, `context_mode`,
-`created_at`, `frame_id`, `path`, `hash`, `undo_ref`, `irreversible`,
-`effect_kind`, `covers_from`, `covers_to`. `kind` — встроенная ось модели.
+`branch`, `text`, `role`, `cwd`, `project`, `context_mode`, `created_at`,
+`frame_id`, `path`, `hash`, `undo_ref`, `irreversible`, `effect_kind`,
+`covers_from`, `covers_to`. Текст и пути — `TEXT`-фасеты, а не скаляры.
+`kind` — встроенная ось модели.
 
 ## Провайдер
 
@@ -34,7 +35,7 @@
 - `query` собирает проекцию и исполняет `Query` через эталонный
   `MemoryStorage` модели как временный вычислитель (не хранилище-копию);
 - возможности — только чтение: `query_categorical`, `query_measurable`,
-  `query_reference`, `scalar_search`.
+  `query_reference`.
 
 ```python
 from pathlib import Path

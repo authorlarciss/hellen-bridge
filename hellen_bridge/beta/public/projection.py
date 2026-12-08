@@ -2,7 +2,7 @@
 
 Летопись не знает модель (ADR-0002), поэтому проекция живёт здесь.
 Правило: каждый объект летописи становится `readonly`-объектом модели с
-провенансом; турны и выжимки ссылаются на сессию, выжимка — на турн.
+провенансом; текстовые поля — text-фасеты, а не скаляры.
 """
 
 from __future__ import annotations
@@ -18,8 +18,8 @@ from hellen_axis.psi.contracts.alpha import (
     EntityId,
     MeasurableValue,
     ReferenceValue,
-    ScalarDefinition,
     StorageSchema,
+    TextValue,
 )
 from hellen_ledger.psi.contracts.alpha import (
     DynAuthor,
@@ -52,26 +52,40 @@ LEDGER_SCHEMA = StorageSchema(
         AxisDefinition(name="parent", kind=AxisKind.REFERENCE, target=KIND_TURN),
         AxisDefinition(name="turn", kind=AxisKind.REFERENCE, target=KIND_TURN),
         AxisDefinition(name="branch", kind=AxisKind.MEASURABLE),
-    ),
-    scalars=(
-        ScalarDefinition(name="text"),
-        ScalarDefinition(name="role"),
-        ScalarDefinition(name="cwd"),
-        ScalarDefinition(name="project"),
-        ScalarDefinition(name="context_mode"),
-        ScalarDefinition(name="created_at"),
-        ScalarDefinition(name="frame_id"),
-        ScalarDefinition(name="path"),
-        ScalarDefinition(name="hash"),
-        ScalarDefinition(name="undo_ref"),
-        ScalarDefinition(name="irreversible"),
-        ScalarDefinition(name="effect_kind"),
-        ScalarDefinition(name="covers_from"),
-        ScalarDefinition(name="covers_to"),
+        AxisDefinition(name="text", kind=AxisKind.TEXT, sortable=True, searchable=True),
+        AxisDefinition(name="role", kind=AxisKind.TEXT, sortable=True),
+        AxisDefinition(name="cwd", kind=AxisKind.TEXT, sortable=True),
+        AxisDefinition(name="project", kind=AxisKind.TEXT, sortable=True),
+        AxisDefinition(
+            name="context_mode",
+            kind=AxisKind.CATEGORICAL,
+            strict=True,
+            values=("dynamic", "static"),
+        ),
+        AxisDefinition(name="created_at", kind=AxisKind.TEXT, sortable=True),
+        AxisDefinition(name="frame_id", kind=AxisKind.TEXT),
+        AxisDefinition(name="path", kind=AxisKind.TEXT, sortable=True),
+        AxisDefinition(name="hash", kind=AxisKind.TEXT),
+        AxisDefinition(name="undo_ref", kind=AxisKind.TEXT),
+        AxisDefinition(
+            name="irreversible",
+            kind=AxisKind.CATEGORICAL,
+            strict=True,
+            values=("true", "false"),
+        ),
+        AxisDefinition(
+            name="effect_kind",
+            kind=AxisKind.CATEGORICAL,
+            strict=True,
+            values=("write", "delete", "exec"),
+        ),
+        AxisDefinition(name="covers_from", kind=AxisKind.MEASURABLE),
+        AxisDefinition(name="covers_to", kind=AxisKind.MEASURABLE),
     ),
 )
 
 _READONLY = frozenset({Capability.READONLY})
+Facet = CategoricalValue | MeasurableValue | ReferenceValue | TextValue
 
 
 def _address(kind: str, object_id: str) -> Address:
@@ -84,42 +98,42 @@ def _provenance(actor: Actor, kind: str, object_id: str, at: datetime) -> Proven
 
 def session_entity(session: Session) -> Entity:
     """Сессия → `readonly`-объект `kind=session`."""
-    scalars = {
-        "role": session.role,
-        "cwd": session.cwd,
-        "context_mode": str(session.context_mode),
-        "created_at": session.created_at.isoformat(),
+    facets: dict[str, tuple[Facet, ...]] = {
+        "role": (TextValue(value=session.role),),
+        "cwd": (TextValue(value=session.cwd),),
+        "context_mode": (CategoricalValue(value=str(session.context_mode)),),
+        "created_at": (TextValue(value=session.created_at.isoformat()),),
     }
     if session.project is not None:
-        scalars["project"] = session.project
+        facets["project"] = (TextValue(value=session.project),)
     return Entity(
         id=EntityId(str(session.id)),
         kind=KIND_SESSION,
         provenance=_provenance(Actor.USER, "session", str(session.id), session.created_at),
         capabilities=_READONLY,
-        scalars=scalars,
+        facets=facets,
     )
 
 
 def turn_entity(turn: Turn) -> Entity:
     """Турн → объект `kind=turn` с автором, сессией, родителем и веткой."""
-    facets: dict[str, tuple[CategoricalValue | MeasurableValue | ReferenceValue, ...]] = {
+    facets: dict[str, tuple[Facet, ...]] = {
         "author": (CategoricalValue(value=str(turn.author)),),
         "session": (ReferenceValue(target=EntityId(str(turn.session_id))),),
         "branch": (MeasurableValue(value=float(turn.branch)),),
+        "text": (TextValue(value=turn.text),),
+        "created_at": (TextValue(value=turn.created_at.isoformat()),),
     }
     if turn.parent_id is not None:
         facets["parent"] = (ReferenceValue(target=EntityId(str(turn.parent_id))),)
-    scalars = {"text": turn.text, "created_at": turn.created_at.isoformat()}
     if turn.frame_id is not None:
-        scalars["frame_id"] = turn.frame_id
+        facets["frame_id"] = (TextValue(value=turn.frame_id),)
     actor = Actor.USER if turn.author is TurnAuthor.USER else Actor.AGENT
     return Entity(
         id=EntityId(str(turn.id)),
         kind=KIND_TURN,
         provenance=_provenance(actor, "turn", str(turn.id), turn.created_at),
         capabilities=_READONLY,
-        scalars=scalars,
         facets=facets,
     )
 
@@ -131,10 +145,11 @@ def pin_entity(pin: Pin) -> Entity:
         kind=KIND_PIN,
         provenance=_provenance(Actor.USER, "pin", str(pin.id), pin.created_at),
         capabilities=_READONLY,
-        scalars={"text": pin.text, "created_at": pin.created_at.isoformat()},
         facets={
             "author": (CategoricalValue(value=str(pin.author)),),
             "session": (ReferenceValue(target=EntityId(str(pin.session_id))),),
+            "text": (TextValue(value=pin.text),),
+            "created_at": (TextValue(value=pin.created_at.isoformat()),),
         },
     )
 
@@ -147,41 +162,37 @@ def dyn_entity(dyn: DynTurn) -> Entity:
         kind=KIND_TURN_SUMMARY,
         provenance=_provenance(actor, "turn_summary", str(dyn.id), dyn.created_at),
         capabilities=_READONLY,
-        scalars={
-            "text": dyn.text,
-            "created_at": dyn.created_at.isoformat(),
-            "covers_from": str(dyn.covers_from),
-            "covers_to": str(dyn.covers_to),
-        },
         facets={
             "author": (CategoricalValue(value=str(dyn.author)),),
             "session": (ReferenceValue(target=EntityId(str(dyn.session_id))),),
             "turn": (ReferenceValue(target=EntityId(str(dyn.static_turn_id))),),
+            "text": (TextValue(value=dyn.text),),
+            "created_at": (TextValue(value=dyn.created_at.isoformat()),),
+            "covers_from": (MeasurableValue(value=float(dyn.covers_from)),),
+            "covers_to": (MeasurableValue(value=float(dyn.covers_to)),),
         },
     )
 
 
 def effect_entity(effect: Effect) -> Entity:
     """Эффект → объект `kind=effect`."""
-    scalars = {
-        "path": effect.path,
-        "created_at": effect.created_at.isoformat(),
-        "effect_kind": str(effect.kind),
-        "irreversible": "true" if effect.irreversible else "false",
+    facets: dict[str, tuple[Facet, ...]] = {
+        "session": (ReferenceValue(target=EntityId(str(effect.session_id))),),
+        "path": (TextValue(value=effect.path),),
+        "created_at": (TextValue(value=effect.created_at.isoformat()),),
+        "effect_kind": (CategoricalValue(value=str(effect.kind)),),
+        "irreversible": (CategoricalValue(value="true" if effect.irreversible else "false"),),
     }
     if effect.hash is not None:
-        scalars["hash"] = effect.hash
+        facets["hash"] = (TextValue(value=effect.hash),)
     if effect.undo_ref is not None:
-        scalars["undo_ref"] = effect.undo_ref
+        facets["undo_ref"] = (TextValue(value=effect.undo_ref),)
     return Entity(
         id=EntityId(str(effect.id)),
         kind=KIND_EFFECT,
         provenance=_provenance(Actor.PLUGIN, "effect", str(effect.id), effect.created_at),
         capabilities=_READONLY,
-        scalars=scalars,
-        facets={
-            "session": (ReferenceValue(target=EntityId(str(effect.session_id))),),
-        },
+        facets=facets,
     )
 
 

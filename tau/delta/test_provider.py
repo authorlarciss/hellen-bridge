@@ -94,7 +94,7 @@ async def test_provider_reads_live_projection(tmp_path: Path) -> None:
     assert provider.describe().startswith("ledger:")
     schema = await provider.get_schema()
     assert schema.axis("kind") is not None
-    assert schema.scalar("text") is not None
+    assert schema.axis("text") is not None
 
     session_entity = await provider.get(EntityId("s-1"))
     assert session_entity is not None and session_entity.kind == "session"
@@ -103,7 +103,7 @@ async def test_provider_reads_live_projection(tmp_path: Path) -> None:
 
     turn = await provider.get(EntityId("t-1"))
     assert turn is not None and turn.kind == "turn"
-    assert turn.scalars["text"] == "hello"
+    assert turn.facets["text"][0].value == "hello"  # type: ignore[union-attr]
 
     fetched = await provider.fetch_many((EntityId("t-1"), EntityId("missing"), EntityId("p-1")))
     assert [entity.id for entity in fetched] == ["t-1", "p-1"]

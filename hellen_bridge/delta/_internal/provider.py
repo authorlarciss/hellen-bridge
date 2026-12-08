@@ -42,7 +42,6 @@ class LedgerProvider(IProvider):
                 StorageCapability.QUERY_CATEGORICAL,
                 StorageCapability.QUERY_MEASURABLE,
                 StorageCapability.QUERY_REFERENCE,
-                StorageCapability.SCALAR_SEARCH,
             }
         )
 

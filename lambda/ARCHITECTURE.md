@@ -25,7 +25,7 @@ v1 и read-only `IProvider` для шлюза/UI.
 
 `to_entities(session, records)`:
 
-1. сессия → `kind=session` (скаляры манифеста);
+1. сессия → `kind=session` (текстовые фасеты манифеста);
 2. турны → `kind=turn` (текст, автор, сессия, родитель, ветка);
 3. выжимки турнов → `kind=turn_summary` (ссылка на турн и сессию);
 4. пины → `kind=pin`;
@@ -35,8 +35,11 @@ v1 и read-only `IProvider` для шлюза/UI.
 имеют проекции. Ошибка известного вида с плохим payload не скрывается.
 
 `LEDGER_SCHEMA` — обычная `StorageSchema` модели: оси `author`, `session`,
-`parent`, `turn`, `branch`; скаляры текста, времени и путей. Встроенная
-ось `kind` даёт запрос «все турны» без перебора.
+`parent`, `turn`, `branch`, `text`, `role`, `cwd`, `project`,
+`context_mode`, `created_at`, `frame_id`, `path`, `hash`, `undo_ref`,
+`irreversible`, `effect_kind`, `covers_from`, `covers_to`. Текст, время и
+пути — `TEXT`-фасеты, а не скаляры. Встроенная ось `kind` даёт запрос «все
+турны» без перебора.
 
 ## Провенанс и возможности
 
@@ -57,7 +60,8 @@ v1 и read-only `IProvider` для шлюза/UI.
   семантики `Query` (не durable-копия).
 
 Возможности — только чтение; `WRITE_BULK`, `ARTIFACTS`, `REFERENCE_CHECK`
-не объявляются.
+не объявляются. Текстовый поиск идёт через `QUERY_CATEGORICAL`, отдельной
+`SCALAR_SEARCH` больше нет.
 
 ## Границы и долги
 
